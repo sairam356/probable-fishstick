@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Post Studio — LinkedIn</title>
+<style>
+:root {
+  --blue: #0077B5;
+  --blue-hover: #005E8E;
+  --blue-light: #E8F4FB;
+  --bg: #F2F1ED;
+  --sidebar-bg: #FFFFFF;
+  --card: #FFFFFF;
+  --text: #1A1A1A;
+  --muted: #6B6B6B;
+  --border: #E4E3DF;
+  --posted: #16A34A;
+  --posted-bg: #DCFCE7;
+  --posted-text: #15803D;
+  --pending: #D97706;
+  --pending-bg: #FEF3C7;
+  --queue-bg: #F5F0FF;
+  --queue: #7C3AED;
+  --queue-border: rgba(124,58,237,0.2);
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.07), 0 6px 24px rgba(0,0,0,0.05);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  font-size: 14px;
+}
+
+/* ── SIDEBAR ── */
+#sidebar {
+  width: 272px;
+  flex-shrink: 0;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sidebar-top {
+  padding: 20px 20px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+.brand-icon {
+  width: 30px; height: 30px;
+  background: var(--blue);
+  border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: Georgia, serif; font-style: italic;
+  font-weight: 800; font-size: 15px; color: white;
+  letter-spacing: -1px; flex-shrink: 0;
+}
+.brand-name { font-weight: 700; font-size: 14px; letter-spacing: -0.3px; }
+.sidebar-meta { font-size: 11.5px; color: var(--muted); }
+
+/* Nav tabs */
+.nav-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: #FAFAF8;
+}
+.nav-tab {
+  flex: 1; padding: 11px 8px;
+  border: none; border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  background: none; cursor: pointer;
+  font-size: 12px; font-weight: 600;
+  color: var(--muted);
+  transition: all 0.13s ease;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.nav-tab:hover { color: var(--text); }
+.nav-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+.nav-tab .tab-badge {
+  background: var(--queue);
+  color: white;
+  border-radius: 10px;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 6px;
+  line-height: 1.6;
+}
+
+.archive-list {
+  flex: 1; overflow-y: auto; padding: 6px 0;
+}
+.archive-list::-webkit-scrollbar { width: 3px; }
+.archive-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.arc-item {
+  padding: 11px 20px; cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: all 0.12s ease;
+}
+.arc-item:hover { background: #F7F6F2; border-left-color: #C8DCEC; }
+.arc-item.active { background: var(--blue-light); border-left-color: var(--blue); }
+.arc-date {
+  font-size: 10.5px; font-weight: 700;
+  letter-spacing: 0.6px; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 4px;
+  display: flex; align-items: center; gap: 5px;
+}
+.today-dot { width: 6px; height: 6px; border-radius: 50%; background: #22C55E; flex-shrink: 0; }
+.arc-topic {
+  font-size: 12.5px; color: var(--text); line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden;
+}
+.arc-badge {
+  display: inline-block; margin-top: 6px;
+  font-size: 9.5px; font-weight: 700;
+  padding: 2px 8px; border-radius: 20px;
+  text-transform: uppercase; letter-spacing: 0.4px;
+}
+.arc-badge.posted  { background: var(--posted-bg);  color: var(--posted-text); }
+.arc-badge.pending { background: var(--pending-bg); color: var(--pending); }
+
+/* ── MAIN ── */
+#main {
+  flex: 1; overflow-y: auto;
+  padding: 30px 36px 40px;
+  display: flex; flex-direction: column; gap: 20px;
+}
+#main::-webkit-scrollbar { width: 5px; }
+#main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* Header card */
+.header-card {
+  background: var(--card); border-radius: var(--radius);
+  padding: 26px 30px; box-shadow: var(--shadow);
+  display: flex; align-items: flex-start;
+  justify-content: space-between; gap: 20px;
+}
+.post-eyebrow {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 1.4px; text-transform: uppercase;
+  color: var(--blue); margin-bottom: 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+.today-pill {
+  background: var(--blue); color: white;
+  border-radius: 4px; padding: 2px 7px;
+  font-size: 10px; letter-spacing: 0.8px;
+}
+.post-topic {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 21px; font-weight: 700;
+  line-height: 1.38; color: var(--text); max-width: 540px;
+}
+.status-area { flex-shrink: 0; text-align: right; }
+.status-label-text {
+  font-size: 10.5px; color: var(--muted); font-weight: 500;
+  margin-bottom: 7px; text-transform: uppercase; letter-spacing: 0.5px;
+}
+.status-toggle-btn {
+  border: none; cursor: pointer;
+  padding: 9px 20px; border-radius: 22px;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.3px;
+  transition: all 0.18s ease;
+}
+.status-toggle-btn.pending { background: var(--pending-bg); color: var(--pending); }
+.status-toggle-btn.posted  { background: var(--posted-bg);  color: var(--posted-text); }
+.status-toggle-btn:hover { opacity: 0.85; transform: scale(1.03); }
+
+/* Hooks card */
+.hooks-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.hooks-tabs { display: flex; border-bottom: 1px solid var(--border); background: #FAFAF8; }
+.hook-tab {
+  flex: 1; padding: 13px 10px;
+  border: none; border-bottom: 3px solid transparent; margin-bottom: -1px;
+  background: none; cursor: pointer;
+  font-size: 12.5px; font-weight: 600; color: var(--muted);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: all 0.14s ease;
+}
+.hook-letter {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; transition: all 0.14s ease; flex-shrink: 0;
+}
+.hook-tab:hover { color: var(--blue); }
+.hook-tab:hover .hook-letter { background: var(--blue-light); color: var(--blue); }
+.hook-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+.hook-tab.active .hook-letter { background: var(--blue); color: white; }
+.hook-type-label { font-size: 11px; opacity: 0.8; max-width: 90px; text-align: center; line-height: 1.2; }
+.hook-body { padding: 20px 26px; display: flex; gap: 16px; align-items: flex-start; }
+.hook-text { flex: 1; font-size: 14.5px; line-height: 1.65; color: var(--text); white-space: pre-wrap; }
+.copy-hook-btn {
+  flex-shrink: 0; padding: 7px 15px;
+  background: var(--blue-light); color: var(--blue);
+  border: 1px solid rgba(0,119,181,0.2); border-radius: 8px;
+  font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: all 0.14s ease; white-space: nowrap;
+}
+.copy-hook-btn:hover { background: var(--blue); color: white; border-color: var(--blue); }
+.copy-hook-btn.copied { background: var(--posted); color: white; border-color: var(--posted); }
+
+/* Post card */
+.post-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.post-card-head {
+  padding: 14px 26px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.post-card-head h3 { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.post-card-head span { font-size: 11.5px; color: #A0A0A0; font-style: italic; }
+.post-textarea {
+  width: 100%; min-height: 260px; padding: 22px 26px;
+  border: none; outline: none;
+  font-family: -apple-system, 'Segoe UI', sans-serif;
+  font-size: 14.5px; line-height: 1.72; color: var(--text);
+  background: transparent; resize: vertical;
+}
+.post-card-foot {
+  padding: 14px 26px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.wc { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.copy-full-btn {
+  padding: 11px 34px; background: var(--blue); color: white;
+  border: none; border-radius: 10px;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  letter-spacing: -0.2px; transition: all 0.18s ease;
+}
+.copy-full-btn:hover { background: var(--blue-hover); transform: translateY(-1px); box-shadow: 0 5px 18px rgba(0,119,181,0.28); }
+.copy-full-btn:active { transform: none; box-shadow: none; }
+.copy-full-btn.copied { background: var(--posted); }
+
+/* Hashtags */
+.hashtags-card {
+  background: var(--card); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 18px 26px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+.ht-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.tag-pill {
+  padding: 5px 13px; background: var(--blue-light); color: var(--blue);
+  border-radius: 20px; font-size: 13px; font-weight: 500;
+  border: 1px solid rgba(0,119,181,0.15);
+}
+.copy-tags-btn {
+  margin-left: auto; padding: 7px 18px;
+  background: transparent; color: var(--blue);
+  border: 1.5px solid var(--blue); border-radius: 8px;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  transition: all 0.14s ease; flex-shrink: 0;
+}
+.copy-tags-btn:hover { background: var(--blue); color: white; }
+.copy-tags-btn.copied { background: var(--posted); border-color: var(--posted); color: white; }
+
+/* Generate Image button */
+.gen-image-btn {
+  display: flex; align-items: center; gap: 8px;
+  padding: 11px 24px; border-radius: 10px;
+  background: #1A1A2E; color: white;
+  border: none; font-size: 13.5px; font-weight: 600;
+  cursor: pointer; transition: all 0.18s ease;
+  text-decoration: none;
+}
+.gen-image-btn:hover { background: #0A1628; transform: translateY(-1px); box-shadow: 0 5px 18px rgba(10,22,40,0.3); }
+.gen-image-btn:active { transform: none; }
+.gen-image-btn .img-icon { font-size: 16px; }
+.gen-image-btn.dl-btn { background: #16A34A; }
+.gen-image-btn.dl-btn:hover { background: #15803D; box-shadow: 0 5px 18px rgba(22,163,74,0.28); }
+
+.image-action-row {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--card); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 18px 26px;
+}
+
+/* ── TOPIC QUEUE PANEL ── */
+#queue-panel {
+  display: none;
+  flex: 1; overflow-y: auto;
+  padding: 30px 36px 40px;
+  flex-direction: column; gap: 20px;
+}
+#queue-panel::-webkit-scrollbar { width: 5px; }
+#queue-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+.queue-header-card {
+  background: var(--card); border-radius: var(--radius);
+  padding: 26px 30px; box-shadow: var(--shadow);
+}
+.queue-header-card h2 {
+  font-family: Georgia, serif; font-size: 22px; font-weight: 700;
+  color: var(--text); margin-bottom: 6px;
+}
+.queue-header-card p { font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+
+.queue-input-card {
+  background: var(--card); border-radius: var(--radius);
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.queue-input-head {
+  padding: 14px 26px; border-bottom: 1px solid var(--border);
+  background: #FAFAF8;
+}
+.queue-input-head h3 { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.queue-form { padding: 22px 26px; display: flex; flex-direction: column; gap: 14px; }
+.queue-input {
+  width: 100%; padding: 14px 18px;
+  border: 1.5px solid var(--border); border-radius: 10px;
+  font-size: 14.5px; line-height: 1.5; color: var(--text);
+  font-family: inherit; resize: vertical; min-height: 80px;
+  outline: none; transition: border-color 0.15s ease;
+}
+.queue-input:focus { border-color: var(--blue); }
+.queue-input::placeholder { color: #BABAB5; }
+.queue-actions { display: flex; gap: 12px; align-items: center; }
+.queue-submit-btn {
+  padding: 11px 28px; background: var(--queue); color: white;
+  border: none; border-radius: 10px;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  transition: all 0.18s ease; letter-spacing: -0.2px;
+  display: flex; align-items: center; gap: 8px;
+}
+.queue-submit-btn:hover { background: #6D28D9; transform: translateY(-1px); box-shadow: 0 5px 18px rgba(124,58,237,0.3); }
+.queue-submit-btn:active { transform: none; box-shadow: none; }
+.queue-hint {
+  font-size: 12px; color: var(--muted); line-height: 1.5;
+}
+.queue-hint strong { color: var(--queue); }
+
+/* Queue list */
+.queue-list-card {
+  background: var(--card); border-radius: var(--radius);
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.queue-list-head {
+  padding: 14px 26px; border-bottom: 1px solid var(--border);
+  background: #FAFAF8; display: flex; align-items: center; justify-content: space-between;
+}
+.queue-list-head h3 { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.queue-empty {
+  padding: 40px 26px; text-align: center; color: var(--muted);
+  font-size: 13.5px; line-height: 1.6;
+}
+.queue-empty .q-icon { font-size: 32px; opacity: 0.3; display: block; margin-bottom: 10px; }
+
+.queue-topic-item {
+  padding: 16px 26px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: flex-start; gap: 14px;
+}
+.queue-topic-item:last-child { border-bottom: none; }
+.qt-num {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--queue-bg); color: var(--queue);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; flex-shrink: 0; margin-top: 1px;
+}
+.qt-body { flex: 1; }
+.qt-text { font-size: 14px; color: var(--text); line-height: 1.5; margin-bottom: 5px; }
+.qt-meta { font-size: 11px; color: var(--muted); }
+.qt-status {
+  font-size: 9.5px; font-weight: 700; padding: 2px 8px;
+  border-radius: 20px; text-transform: uppercase; letter-spacing: 0.4px;
+}
+.qt-status.queued  { background: var(--queue-bg); color: var(--queue); }
+.qt-status.used    { background: var(--posted-bg); color: var(--posted-text); }
+.qt-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.qt-del-btn {
+  padding: 5px 12px; background: transparent;
+  color: #C0392B; border: 1px solid #FECACA; border-radius: 6px;
+  font-size: 11px; font-weight: 600; cursor: pointer;
+  transition: all 0.14s ease;
+}
+.qt-del-btn:hover { background: #FEF2F2; border-color: #FCA5A5; }
+.qt-send-btn {
+  padding: 5px 12px; background: var(--queue-bg);
+  color: var(--queue); border: 1px solid var(--queue-border); border-radius: 6px;
+  font-size: 11px; font-weight: 600; cursor: pointer; text-decoration: none;
+  transition: all 0.14s ease; display: inline-flex; align-items: center; gap: 4px;
+}
+.qt-send-btn:hover { background: var(--queue); color: white; }
+
+/* How it works banner */
+.how-banner {
+  background: linear-gradient(135deg, #EDE9FE 0%, #E0E7FF 100%);
+  border: 1px solid var(--queue-border);
+  border-radius: var(--radius); padding: 20px 26px;
+  display: flex; gap: 16px; align-items: flex-start;
+}
+.how-icon { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+.how-body h4 { font-size: 13px; font-weight: 700; color: var(--queue); margin-bottom: 8px; }
+.how-steps { display: flex; flex-direction: column; gap: 5px; }
+.how-step { font-size: 12.5px; color: #4C1D95; line-height: 1.45; display: flex; gap: 8px; }
+.how-step-num {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--queue); color: white;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 800; flex-shrink: 0; margin-top: 1px;
+}
+
+/* States */
+.empty-state {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; height: 65vh; text-align: center; gap: 14px; color: var(--muted);
+}
+.empty-icon { font-size: 42px; opacity: 0.35; }
+.empty-state h3 { font-family: Georgia, serif; font-size: 20px; color: var(--text); opacity: 0.55; }
+.empty-state p { font-size: 13.5px; max-width: 300px; line-height: 1.55; }
+
+/* Animations */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up   { animation: fadeUp 0.28s ease forwards; }
+.fade-up-1 { animation: fadeUp 0.28s 0.05s ease both; }
+.fade-up-2 { animation: fadeUp 0.28s 0.10s ease both; }
+.fade-up-3 { animation: fadeUp 0.28s 0.15s ease both; }
+.fade-up-4 { animation: fadeUp 0.28s 0.20s ease both; }
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.slide-in { animation: slideIn 0.22s ease forwards; }
+</style>
+</head>
+<body>
+
+<aside id="sidebar">
+  <div class="sidebar-top">
+    <div class="brand">
+      <div class="brand-icon">in</div>
+      <span class="brand-name">Post Studio</span>
+    </div>
+    <div class="sidebar-meta" id="sidebar-meta">Loading…</div>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" id="tab-posts" onclick="switchView('posts')">📄 Posts</button>
+    <button class="nav-tab" id="tab-queue" onclick="switchView('queue')">
+      🎯 Queue
+      <span class="tab-badge" id="queue-badge" style="display:none">0</span>
+    </button>
+  </div>
+
+  <div class="archive-list" id="archive-list"></div>
+</aside>
+
+<!-- POST VIEW -->
+<main id="main">
+  <div class="empty-state">
+    <div class="empty-icon">⏳</div>
+    <h3>Loading…</h3>
+    <p>Fetching your post library</p>
+  </div>
+</main>
+
+<!-- QUEUE VIEW -->
+<div id="queue-panel">
+  <div class="queue-header-card fade-up">
+    <h2>Topic Queue</h2>
+    <p>Add topics here for Claude to write about tomorrow. The agent checks this queue every morning before picking a topic.</p>
+  </div>
+
+  <div class="how-banner fade-up-1">
+    <div class="how-icon">⚡</div>
+    <div class="how-body">
+      <h4>How it works</h4>
+      <div class="how-steps">
+        <div class="how-step"><span class="how-step-num">1</span>Type your topic below and click <strong>Queue &amp; Alert Agent</strong></div>
+        <div class="how-step"><span class="how-step-num">2</span>A Gmail tab opens — click Send (one click, pre-filled)</div>
+        <div class="how-step"><span class="how-step-num">3</span>Tomorrow at 8 AM: Claude reads your email, writes a post on that topic, delivers to your inbox</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="queue-input-card fade-up-2">
+    <div class="queue-input-head"><h3>New Topic</h3></div>
+    <div class="queue-form">
+      <textarea class="queue-input" id="topic-input"
+        placeholder="e.g. Claude Opus 4.7 just launched — what it means for AI engineering teams&#10;e.g. Why most AI pilots fail before reaching production&#10;e.g. The Advisor Tool in Claude API: executor + advisor model pattern"></textarea>
+      <div class="queue-actions">
+        <button class="queue-submit-btn" onclick="submitTopic()">
+          🎯 Queue &amp; Alert Agent
+        </button>
+        <span class="queue-hint">Saves locally + opens Gmail so the agent sees it tomorrow</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="queue-list-card fade-up-3">
+    <div class="queue-list-head">
+      <h3>Queued Topics</h3>
+      <span id="queue-count-label" style="font-size:12px;color:var(--muted)"></span>
+    </div>
+    <div id="queue-list-body">
+      <div class="queue-empty">
+        <span class="q-icon">📭</span>
+        No topics queued yet. Add one above.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── STATE ── */
+let currentPost = null, currentDate = null, activeHookIdx = 0, allPosts = [], allTopics = [];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const GMAIL = 'vsairamtech@gmail.com';
+
+/* ── UTILS ── */
+function today() { return new Date().toISOString().slice(0,10); }
+function fmtDate(d) { const [y,m,day]=d.split('-'); return `${MONTHS[+m-1]} ${+day}, ${y}`; }
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function wc(t) { return t.trim().split(/\s+/).filter(Boolean).length; }
+function gmailComposeUrl(subj, body) {
+  return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(GMAIL)}&su=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+}
+function copyText(text, btn, orig) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Copied!'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+/* ── VIEW SWITCH ── */
+function switchView(view) {
+  const isQueue = view === 'queue';
+  document.getElementById('main').style.display       = isQueue ? 'none'  : 'flex';
+  document.getElementById('queue-panel').style.display= isQueue ? 'flex'  : 'none';
+  document.getElementById('tab-posts').classList.toggle('active', !isQueue);
+  document.getElementById('tab-queue').classList.toggle('active',  isQueue);
+  if (isQueue) loadTopics();
+}
+
+/* ── PARSER ── */
+function parseTxt(raw) {
+  const parts = raw.split(/━{10,}/).map(s => s.trim()).filter(Boolean);
+  let date='', topic='', hooksRaw='', postRaw='';
+  let state = 'header';
+  for (const p of parts) {
+    if (state==='header') {
+      const dm=p.match(/(\d{4}-\d{2}-\d{2})/), tm=p.match(/^Topic:\s*(.+)$/m);
+      date=dm?dm[1]:''; topic=tm?tm[1].trim():'LinkedIn Post';
+      state='find_hook_label';
+    } else if (state==='find_hook_label') {
+      if (p.includes('HOOK OPTIONS')) state='find_hooks';
+      else if (/^A\)\s*\[/.test(p)) { hooksRaw=p; state='find_post_label'; }
+    } else if (state==='find_hooks') { hooksRaw=p; state='find_post_label'; }
+    else if (state==='find_post_label') { if (p.includes('FULL POST')) state='find_post'; }
+    else if (state==='find_post') {
+      if (!p.includes('WORD COUNT')&&!p.includes('ENGAGEMENT')) { postRaw=p; state='done'; }
+    }
+  }
+  const hooks=[];
+  for (const blk of hooksRaw.split(/\n(?=[A-C]\)\s*\[)/)) {
+    const m=blk.match(/^([A-C])\)\s*\[([^\]]+)\]\s*\n([\s\S]+)/);
+    if (m) hooks.push({ label:m[1], type:m[2].replace(/—?\s*RECOMMENDED/i,'').trim(), recommended:/RECOMMENDED/i.test(m[2]), text:m[3].trim() });
+  }
+  const htMatch=postRaw.match(/((?:#\w+\s*)+)\s*$/m);
+  const hashtags=htMatch?(htMatch[0].match(/#\w+/g)||[]):[];
+  let postBody=postRaw;
+  if (htMatch) { const idx=postRaw.lastIndexOf(htMatch[0]); postBody=postRaw.slice(0,idx).trim(); }
+  return { date, topic, hooks, postBody, hashtags, fullPost:postRaw.trim() };
+}
+
+/* ── POST RENDER ── */
+function buildFullPost(post, idx) {
+  const h=post.hooks[idx]||post.hooks[0];
+  if (!h) return post.fullPost;
+  const tags=post.hashtags.join(' ');
+  return h.text+'\n\n'+post.postBody+(tags?'\n\n'+tags:'');
+}
+
+function renderPost(post) {
+  currentPost=post; activeHookIdx=0;
+  const main=document.getElementById('main');
+  const isT=post.date===today();
+  const tabsHTML=post.hooks.map((h,i)=>`
+    <button class="hook-tab${i===0?' active':''}" id="ht-${i}" onclick="selectHook(${i})">
+      <span class="hook-letter">${h.label}</span>
+      <span class="hook-type-label">${esc(h.type)}${h.recommended?' ★':''}</span>
+    </button>`).join('');
+  const firstHook=post.hooks[0];
+  const fullPostText=buildFullPost(post,0);
+  const tagsHTML=post.hashtags.map(t=>`<span class="tag-pill">${esc(t)}</span>`).join('');
+
+  main.innerHTML=`
+    <div class="header-card fade-up">
+      <div>
+        <div class="post-eyebrow">${fmtDate(post.date)}${isT?'<span class="today-pill">Today</span>':''}</div>
+        <div class="post-topic">${esc(post.topic)}</div>
+      </div>
+      <div class="status-area">
+        <div class="status-label-text">Status</div>
+        <button class="status-toggle-btn ${post.status||'pending'}" id="status-btn" onclick="toggleStatus()">
+          ${post.status==='posted'?'✓ Posted':'● Pending'}
+        </button>
+      </div>
+    </div>
+    ${post.hooks.length?`
+    <div class="hooks-card fade-up-1">
+      <div class="hooks-tabs">${tabsHTML}</div>
+      <div class="hook-body" id="hook-body">
+        <div class="hook-text" id="hook-text">${esc(firstHook?firstHook.text:'')}</div>
+        <button class="copy-hook-btn" id="copy-hook-btn" onclick="copyHook()">Copy Hook</button>
+      </div>
+    </div>`:''}
+    <div class="post-card fade-up-2">
+      <div class="post-card-head">
+        <h3>Full Post</h3>
+        <span>Edit before copying if needed</span>
+      </div>
+      <textarea class="post-textarea" id="post-ta" oninput="updateWC()">${esc(fullPostText)}</textarea>
+      <div class="post-card-foot">
+        <span class="wc" id="wc-count">${wc(fullPostText)} words</span>
+        <button class="copy-full-btn" id="copy-full-btn" onclick="copyFull()">Copy Full Post</button>
+      </div>
+    </div>
+    ${post.hashtags.length?`
+    <div class="hashtags-card fade-up-3">
+      <span class="ht-label">Tags</span>${tagsHTML}
+      <button class="copy-tags-btn" id="copy-tags-btn" onclick="copyTags()">Copy Hashtags</button>
+    </div>`:''}
+
+    <div class="image-action-row fade-up-4">
+      <span style="font-size:22px">🖼️</span>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:3px">Post Image</div>
+        <div style="font-size:12px;color:var(--muted)">1200×628 infographic — generated from your post content. Download PNG and upload directly to LinkedIn.</div>
+      </div>
+      <a class="gen-image-btn" href="/api/image/${post.date}" target="_blank" title="Preview in browser">
+        👁 View
+      </a>
+      <a class="gen-image-btn dl-btn" href="/api/download/${post.date}" title="Download PNG for LinkedIn">
+        ⬇ Download PNG
+      </a>
+    </div>`;
+}
+
+function selectHook(i) {
+  if (!currentPost) return;
+  activeHookIdx=i;
+  const h=currentPost.hooks[i]; if (!h) return;
+  document.querySelectorAll('.hook-tab').forEach((t,j)=>t.classList.toggle('active',j===i));
+  document.getElementById('hook-text').textContent=h.text;
+  document.getElementById('post-ta').value=buildFullPost(currentPost,i);
+  updateWC();
+}
+function updateWC() { const ta=document.getElementById('post-ta'); if(ta) document.getElementById('wc-count').textContent=wc(ta.value)+' words'; }
+function copyHook() { const h=currentPost?.hooks[activeHookIdx]; if(!h) return; copyText(h.text,document.getElementById('copy-hook-btn'),'Copy Hook'); }
+function copyFull() { const ta=document.getElementById('post-ta'); if(!ta) return; copyText(ta.value,document.getElementById('copy-full-btn'),'Copy Full Post'); }
+function copyTags() { if(!currentPost) return; copyText(currentPost.hashtags.join(' '),document.getElementById('copy-tags-btn'),'Copy Hashtags'); }
+
+async function toggleStatus() {
+  if (!currentPost||!currentDate) return;
+  const ns=currentPost.status==='posted'?'pending':'posted';
+  currentPost.status=ns;
+  const btn=document.getElementById('status-btn');
+  btn.className='status-toggle-btn '+ns;
+  btn.textContent=ns==='posted'?'✓ Posted':'● Pending';
+  const arc=document.querySelector(`.arc-item[data-date="${currentDate}"]`);
+  if (arc) { const b=arc.querySelector('.arc-badge'); if(b){b.className='arc-badge '+ns;b.textContent=ns==='posted'?'Posted':'Pending';} }
+  const p=allPosts.find(x=>x.date===currentDate); if(p) p.status=ns;
+  try { await fetch('/api/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:currentDate,status:ns})}); } catch(_){}
+}
+
+async function loadPost(date) {
+  currentDate=date;
+  document.querySelectorAll('.arc-item').forEach(el=>el.classList.toggle('active',el.dataset.date===date));
+  try {
+    const r=await fetch('/api/post/'+date); if(!r.ok) throw new Error();
+    const data=await r.json();
+    const parsed=parseTxt(data.raw); parsed.status=data.status||'pending';
+    renderPost(parsed);
+  } catch(_) {
+    document.getElementById('main').innerHTML=`
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <h3>No post found</h3>
+        <p>${fmtDate(date)} — this post hasn't been generated yet.</p>
+      </div>`;
+  }
+}
+
+function renderSidebar(posts) {
+  allPosts=posts;
+  document.getElementById('sidebar-meta').textContent=`${posts.length} post${posts.length!==1?'s':''} total`;
+  const t=today();
+  document.getElementById('archive-list').innerHTML=posts.map(p=>`
+    <div class="arc-item${p.date===t?' active':''}" data-date="${p.date}" onclick="loadPost('${p.date}')">
+      <div class="arc-date">${p.date===t?'<span class="today-dot"></span>':''} ${fmtDate(p.date)}</div>
+      <div class="arc-topic">${esc(p.topic)}</div>
+      <span class="arc-badge ${p.status||'pending'}">${p.status==='posted'?'Posted':'Pending'}</span>
+    </div>`).join('');
+}
+
+/* ── TOPIC QUEUE ── */
+async function loadTopics() {
+  try {
+    const r=await fetch('/api/topics'); allTopics=await r.json();
+    renderTopicList();
+    updateQueueBadge();
+  } catch(_) {}
+}
+
+function updateQueueBadge() {
+  const pending=allTopics.filter(t=>t.status==='queued').length;
+  const badge=document.getElementById('queue-badge');
+  badge.style.display=pending>0?'inline':'none';
+  badge.textContent=pending;
+}
+
+function renderTopicList() {
+  const body=document.getElementById('queue-list-body');
+  const countLabel=document.getElementById('queue-count-label');
+  const pending=allTopics.filter(t=>t.status==='queued');
+  const used=allTopics.filter(t=>t.status==='used');
+  countLabel.textContent=`${pending.length} pending, ${used.length} used`;
+
+  if (!allTopics.length) {
+    body.innerHTML='<div class="queue-empty"><span class="q-icon">📭</span>No topics queued yet. Add one above.</div>';
+    return;
+  }
+
+  body.innerHTML=[...pending,...used].map((t,i)=>`
+    <div class="queue-topic-item slide-in" style="animation-delay:${i*0.04}s">
+      <div class="qt-num">${i+1}</div>
+      <div class="qt-body">
+        <div class="qt-text">${esc(t.topic)}</div>
+        <div class="qt-meta">Added ${fmtDate(t.added)} &nbsp;·&nbsp; <span class="qt-status ${t.status}">${t.status==='queued'?'Queued':'Used'}</span></div>
+      </div>
+      <div class="qt-actions">
+        ${t.status==='queued'?`<a class="qt-send-btn" href="${gmailComposeUrl('[PostTopic]: '+t.topic,'Hi Claude,\n\nPlease write tomorrow\'s LinkedIn post about this topic:\n\n'+t.topic+'\n\nThanks!')}" target="_blank">📧 Re-send</a>`:''}
+        <button class="qt-del-btn" onclick="deleteTopic('${t.id}')">Remove</button>
+      </div>
+    </div>`).join('');
+}
+
+async function submitTopic() {
+  const input=document.getElementById('topic-input');
+  const topic=input.value.trim();
+  if (!topic) { input.focus(); input.style.borderColor='#F87171'; setTimeout(()=>input.style.borderColor='',1500); return; }
+
+  try {
+    const r=await fetch('/api/topics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic})});
+    const data=await r.json();
+    allTopics.unshift(data);
+    input.value='';
+    renderTopicList();
+    updateQueueBadge();
+
+    // Open Gmail compose pre-filled
+    const subj=`[PostTopic]: ${topic}`;
+    const body=`Hi Claude,\n\nPlease write tomorrow's LinkedIn post about:\n\n${topic}\n\nThanks!`;
+    window.open(gmailComposeUrl(subj,body),'_blank');
+  } catch(_) { alert('Could not save topic — is the server running?'); }
+}
+
+async function deleteTopic(id) {
+  try {
+    await fetch(`/api/topics/${id}`,{method:'DELETE'});
+    allTopics=allTopics.filter(t=>t.id!==id);
+    renderTopicList();
+    updateQueueBadge();
+  } catch(_) {}
+}
+
+/* ── INIT ── */
+async function init() {
+  try {
+    const r=await fetch('/api/posts'); const posts=await r.json();
+    renderSidebar(posts);
+    // Pre-load queue count for badge
+    try { const qt=await fetch('/api/topics'); allTopics=await qt.json(); updateQueueBadge(); } catch(_){}
+    if (!posts.length) {
+      document.getElementById('main').innerHTML=`
+        <div class="empty-state">
+          <div class="empty-icon">✍️</div>
+          <h3>No posts yet</h3>
+          <p>Your first post arrives tomorrow at 8 AM Dubai time. Check your inbox.</p>
+        </div>`;
+      return;
+    }
+    const t=today();
+    await loadPost((posts.find(p=>p.date===t)||posts[0]).date);
+  } catch(_) {
+    document.getElementById('main').innerHTML=`
+      <div class="empty-state">
+        <div class="empty-icon">⚠️</div>
+        <h3>Server offline</h3>
+        <p>Run <code style="background:#f0f0f0;padding:2px 6px;border-radius:4px">python server.py</code> then refresh.</p>
+      </div>`;
+  }
+}
+init();
+</script>
+</body>
+</html>
